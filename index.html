@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>FDA Drug Atlas</title>
+<style>body{margin:0;padding:8vh 7vw;color:#173c3d;background:#f6f8f6;font:17px/1.6 system-ui}h1{font:600 2rem Georgia,serif;margin:0}main{max-width:32rem;margin:12vh auto}p{margin:.75rem 0}main:before{content:"";display:block;width:2.5rem;border-top:4px solid #18795e;margin-bottom:1.3rem}</style>
+<main><h1>FDA Drug Atlas</h1><p id="status" role="status">Opening the Atlas…</p><noscript>Please enable JavaScript to view this page.</noscript></main>
+<script>
+(async function(){
+ const status=document.getElementById('status');
+ const fragment=location.hash.slice(1).split('/')[0];
+ const locked='This page needs the complete sharing link. Ask the sender for the original link, including everything after the #.';
+ if(!/^[a-zA-Z0-9_-]{43}$/.test(fragment)){status.textContent=locked;return}
+ try{
+  const bytes=Uint8Array.from(atob(fragment.replace(/-/g,'+').replace(/_/g,'/')+'='),ch=>ch.charCodeAt(0));
+  const key=await crypto.subtle.importKey('raw',bytes,{name:'AES-GCM'},false,['decrypt']);
+  const res=await fetch('./atlas.bin',{referrerPolicy:'no-referrer'});
+  if(!res.ok)throw new Error('loading');
+  const data=new Uint8Array(await res.arrayBuffer());
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.subarray(12));
+  const page=new TextDecoder().decode(plain);
+  document.open();document.write(page);document.close();
+ }catch(e){status.textContent=e.name==='OperationError'?locked:'The Atlas could not load. Please refresh using a recent browser.'}
+})();
+</script>
+</html>
